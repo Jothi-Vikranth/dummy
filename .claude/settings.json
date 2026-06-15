@@ -1,0 +1,35 @@
+{
+  "statusLine": {
+    "type": "command",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .claude/statusline-command.ps1",
+    "refreshInterval": 10000
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "if": "Bash(git commit*)",
+            "statusMessage": "Running ruff before commit...",
+            "command": "RUFF=\"${CLAUDE_PROJECT_DIR:-.}/.venv/Scripts/ruff.exe\"; [ -x \"$RUFF\" ] || RUFF=\"${CLAUDE_PROJECT_DIR:-.}/.venv/bin/ruff\"; [ -x \"$RUFF\" ] || RUFF=ruff; \"$RUFF\" check && \"$RUFF\" format --check; rc=$?; if [ $rc -ne 0 ]; then echo \"Ruff failed (exit $rc). Run 'ruff check --fix' and 'ruff format', then retry the commit.\" >&2; exit 2; fi"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "statusMessage": "Checking design-patterns relevance...",
+            "command": "grep -qiE 'refactor|restructur|clean code|best practice|coding practice|coding standard|\\bSOLID\\b|design principle|design pattern|composition over inheritance|coupling|cohesion|code smell|single responsibility|open[/ -]?closed|liskov|dependency inversion|interface segregation' && echo '{\"hookSpecificOutput\":{\"hookEventName\":\"UserPromptSubmit\",\"additionalContext\":\"This request may relate to refactoring, design principles, or code quality. The design-patterns skill is available (SOLID, the 23 GoF patterns, and principles like composition over inheritance and program-to-an-interface). Consider invoking it via the Skill tool to give a principled, pattern-aware answer.\"}}' || true"
+          }
+        ]
+      }
+    ]
+  }
+}
